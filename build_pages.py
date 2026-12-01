@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 """Build app pages + category pages for All Yono Games (allyonogameshub.online).
 
-Source of truth: index.html (homepage, 55 apps). Never invents bonuses, links
+Source of truth: index.html (homepage, 56 apps). Never invents bonuses, links
 or referral codes — every app fact is copied from its homepage card.
 Run: python3 build_pages.py   (from workspace/deploy-allyonogames/)
-Outputs: apps/<slug>.html (55), category/<cat>/index.html (7),
+Outputs: apps/<slug>.html (56), category/<cat>/index.html (7),
 promo-codes/index.html (latest Telegram promo codes, parsed from the
 monitor log at build time), styles.css (homepage CSS + inner-page
-additions), sitemap.xml (64 URLs), BUILD_NOTES.md.
+additions), sitemap.xml (65 URLs), BUILD_NOTES.md.
 Does NOT touch index.html, robots.txt, og-image.png. Does NOT push/deploy.
 Promo codes shown are taken ONLY from ~/workspace/telegram-promo-monitor/
 monitor.log (most recent ~15 distinct codes) — never invented; the user's
@@ -30,7 +30,7 @@ src = open(os.path.join(ROOT, "index.html"), encoding="utf-8").read()
 cards = re.findall(
     r'<article class="card[^>]*data-slug="([^"]+)"[^>]*data-name="([^"]+)"'
     r'[^>]*data-tags="([^"]*)"[^>]*>(.*?)</article>', src, re.S)
-assert len(cards) == 55, f"expected 55 cards, got {len(cards)}"
+assert len(cards) == 56, f"expected 56 cards, got {len(cards)}"
 
 apps = []
 for slug, name_attr, tags, body in cards:
@@ -55,7 +55,7 @@ for slug, name_attr, tags, body in cards:
 CATS = ["Rummy", "Slots", "Spin", "Yono", "Jaiho", "Bingo", "Arcade"]
 CAT_SLUG = {c: c.lower() for c in CATS}
 by_cat = {c: [a for a in apps if a["cat"] == c] for c in CATS}
-assert sum(len(v) for v in by_cat.values()) == 55, "category split != 55"
+assert sum(len(v) for v in by_cat.values()) == 56, "category split != 56"
 assert all(len(v) > 0 for v in by_cat.values()), "empty category!"
 
 # ---------------------------------------------------------------- helpers
