@@ -289,22 +289,202 @@ def related_apps(app, n=4):
             out.append(by_slug[s]); seen.add(s)
     return out[:n]
 
-def faq_q3(app, idx):
-    name = app["name"]
-    variants = [
-        (f"How do I download {name} APK on Android?",
-         f"Tap the Download button on this page, download the APK from the official page, "
-         f"allow installation from unknown sources if your phone asks, then install the app "
-         f"and register with your mobile number."),
-        (f"Is {name} free to download?",
-         f"Yes &mdash; downloading and registering on {name} is free. You only pay if you choose "
-         f"to deposit money in the app. Real-money games involve risk: never play with money you "
-         f"cannot afford to lose, and only if you are 18 or older."),
-        (f"Where can I get {name} bonus codes?",
-         "New app launches, promo codes and bonus alerts are posted on our Telegram channel first "
-         f"&mdash; join @pcearningwala ({TG})."),
-    ]
-    return variants[idx % len(variants)]
+# ---------------------------------------------------------------- unique content (2 Dec 2026)
+# Google left 61 of 63 pages unindexed — the app pages were near-identical
+# templates. The About paragraph + FAQs below are generated per app from
+# the app's OWN data (name, category, tags, bonus figures from its card),
+# so every page's text differs. No figure is invented: bonus numbers are
+# parsed from the card's bonus text; apps without figures get the honest
+# "shown inside the app" wording. A build-time check (see run notes)
+# asserts all 56 About paragraphs and all 56 FAQ blocks are distinct.
+
+def _hash_pick(seq, seed):
+    return seq[int(md5(seed.encode()).hexdigest(), 16) % len(seq)]
+
+def parse_bonus(bonus):
+    """Pull structured figures out of a card's bonus text. Returns a dict;
+    missing pieces stay None. Only figures present in the text are used."""
+    d = {"joining": None, "login7": None, "deposit": None,
+         "bind": None, "welcome": None, "mystery": False}
+    m = re.search(r'₹\s?([\d,]+)\s+joining bonus', bonus)
+    if m:
+        d["joining"] = f"₹{m.group(1)} joining bonus"
+    m = re.search(r'₹\s?([\d,]+)\s+FREE on registration', bonus)
+    if m:
+        d["joining"] = f"₹{m.group(1)} free on registration"
+    m = re.search(r'₹\s?([\d,]+)\s+7-day login bonus', bonus)
+    if m:
+        d["login7"] = f"₹{m.group(1)} 7-day login bonus"
+    m = re.search(r'(\d+)%\s*(?:cashback|extra) on first deposit', bonus)
+    if m:
+        d["deposit"] = f"{m.group(1)}% cashback on the first deposit"
+    m = re.search(r'(\d+)%\s*extra on deposit', bonus)
+    if m and not d["deposit"]:
+        d["deposit"] = f"{m.group(1)}% extra on the first deposit"
+    m = re.search(r'(\d+)%[–-](\d+)% first deposit bonus', bonus)
+    if m:
+        d["deposit"] = f"{m.group(1)}%–{m.group(2)}% bonus on the first deposit"
+    m = re.search(r'first deposit bonus up to (\d+)%', bonus)
+    if m:
+        d["deposit"] = f"up to {m.group(1)}% bonus on the first deposit"
+    m = re.search(r'first deposit rebate up to (\d+)%', bonus)
+    if m:
+        d["deposit"] = f"up to {m.group(1)}% rebate on the first deposit"
+    m = re.search(r'up to (\d+)% bonus on first deposit', bonus)
+    if m and not d["deposit"]:
+        d["deposit"] = f"up to {m.group(1)}% bonus on the first deposit"
+    m = re.search(r'(\d+)% first deposit bonus', bonus)
+    if m and not d["deposit"]:
+        d["deposit"] = f"{m.group(1)}% bonus on the first deposit"
+    m = re.search(r'Bind mobile & get ₹\s?([\d,]+)[–-]([\d,]+)', bonus)
+    if m:
+        d["bind"] = f"₹{m.group(1)}–{m.group(2)} free on binding your mobile number"
+    m = re.search(r'₹\s?([\d,]+)[–-]([\d,]+)\s+cash on binding mobile', bonus)
+    if m:
+        d["bind"] = f"₹{m.group(1)}–{m.group(2)} cash on binding your mobile number"
+    m = re.search(r'₹\s?([\d,]+)[–-]([\d,]+)\s+FREE sign-up bonus', bonus)
+    if m:
+        d["welcome"] = f"free sign-up bonus of ₹{m.group(1)}–{m.group(2)}"
+    m = re.search(r'₹\s?([\d,]+)[–-]([\d,]+)\s+welcome bonus', bonus)
+    if m:
+        d["welcome"] = f"welcome bonus of ₹{m.group(1)}–{m.group(2)}"
+    m = re.search(r'[Ww]elcome bonus up to ₹\s?([\d,]+)', bonus)
+    if m:
+        d["welcome"] = f"welcome bonus of up to ₹{m.group(1)}"
+    m = re.search(r'Up to ₹\s?([\d,]+) (?:FREE|welcome bonus)', bonus)
+    if m and not d["welcome"]:
+        d["welcome"] = f"free bonus of up to ₹{m.group(1)} for new users"
+    if "mystery bonus" in bonus.lower():
+        d["mystery"] = True
+    return d
+
+CAT_PLAY = {
+    "Rummy": [
+        "{name} is a rummy app where you play points rummy, pool rummy and deals rummy against real players on your phone.",
+        "{name} brings classic Indian rummy to Android — make sets and sequences, declare first, and take the pot.",
+        "{name} is built for rummy players: quick tables, real opponents, and cash games that start with a small entry.",
+        "In {name} you play rummy the usual way — 13 cards, sets and sequences, and the fastest valid declaration wins the table.",
+    ],
+    "Slots": [
+        "{name} is a slots app with spinning reels, free-spin rounds and jackpot games you can open straight from the lobby.",
+        "{name} packs slot machines of many themes into one app — spin, match the symbols, and chase the jackpot rounds.",
+        "In {name} you spin the reels for cash prizes, with bonus rounds and free spins unlocking as you play.",
+        "{name} is a slots lobby: pick a machine, set your spin, and the reels decide the win.",
+    ],
+    "Spin": [
+        "{name} is a spin-wheel app built around jackpot spins, lucky draws and quick reward rounds.",
+        "In {name} you spin the wheel and win what it lands on — bonus cash, free spins or jackpot entries.",
+        "{name} centres on spin wheels: every spin is a chance at bonus cash or a jackpot entry, with new rounds through the day.",
+        "{name} is a spin game where the wheel decides — tap to spin, collect the reward it stops on, and come back for the next round.",
+    ],
+    "Yono": [
+        "{name} is one of the Yono-branded game apps — a multi-game lobby with rummy, slots and spin games inside one download.",
+        "{name} brings the Yono lobby to Android: cards, slots and spin wheels in a single app, with one wallet for everything.",
+        "In {name} you get the Yono multi-game lobby — rummy tables, slot machines and spin wheels behind one login.",
+    ],
+    "Jaiho": [
+        "{name} is one of the Jaiho-branded apps — a game lobby with slots, arcade games and card tables under one brand.",
+        "{name} belongs to the Jaiho family of apps, with its own lobby of slots and arcade games and its own bonus.",
+        "In {name} you play inside the Jaiho lobby: slots, arcade games and card games, each with its own tables and rewards.",
+    ],
+    "Bingo": [
+        "{name} is a bingo app — buy a ticket, mark the numbers as they are called, and complete a line or a full house to win.",
+        "In {name} you play bingo against other players: tickets, called numbers, and prizes for lines and full houses.",
+    ],
+    "Arcade": [
+        "{name} is an arcade lobby that bundles many small games — slots, card games, spin wheels and more — in one download.",
+        "{name} packs a whole arcade into one app: slots, rummy tables, spin wheels and mini-games behind a single login.",
+        "In {name} you pick from a lobby of mini-games instead of one game — slots, cards, spins and arcade rounds in one place.",
+    ],
+}
+
+CAT_BONUS_NOTE = {
+    "Rummy": "Rummy apps here usually add daily login rewards and referral bonuses on top of the joining offer.",
+    "Slots": "Slots apps here usually add free spins and jackpot rounds once you are inside the lobby.",
+    "Spin": "Spin apps here usually add extra spins and mystery rewards on the wheel through the day.",
+    "Yono": "Yono apps here usually add a 7-day login bonus on top of the joining offer.",
+    "Jaiho": "Jaiho apps here usually add family-wide login rewards on top of the joining offer.",
+    "Bingo": "Bingo apps here usually add free tickets for new players on top of the joining offer.",
+    "Arcade": "Arcade lobbies here usually add rewards across the mini-games in the lobby.",
+}
+
+def bonus_detail(app):
+    """One sentence describing this app's bonus from its own figures."""
+    b = parse_bonus(app["bonus"])
+    if b["joining"] and b["login7"] and b["deposit"]:
+        s = (f"New players get {b['joining']} when they register, {b['login7']} more "
+             f"across 7 days of logins, and {b['deposit']}.")
+    elif b["joining"] and b["deposit"]:
+        if b["joining"].endswith("on registration"):
+            s = f"New players get {b['joining']}, plus {b['deposit']}."
+        else:
+            s = f"New players get {b['joining']} on registration, plus {b['deposit']}."
+    elif b["welcome"] and b["deposit"]:
+        s = f"New players can get a {b['welcome']}, with {b['deposit']}."
+    elif b["bind"] and b["deposit"]:
+        s = f"After installing, you get {b['bind']}, plus {b['deposit']}."
+    elif b["bind"]:
+        s = f"After installing, you get {b['bind']}."
+    elif b["welcome"]:
+        s = f"New players can get a {b['welcome']}."
+    elif b["joining"]:
+        s = f"New players get {b['joining']}."
+    else:
+        s = (f"The sign-up bonus is shown inside the app when you register and is credited "
+             f"to new accounts after mobile verification; {CAT_BONUS_NOTE[app['cat']]}")
+    if b["mystery"]:
+        s = s.rstrip(".") + " — a mystery bonus is also listed for this app."
+    return s
+
+def about_text(app, rel):
+    """3-sentence unique description: gameplay + bonus figures + closer."""
+    name, cat = app["name"], app["cat"]
+    s1 = _hash_pick(CAT_PLAY[cat], app["slug"] + ":play").format(name=name)
+    s2 = bonus_detail(app)
+    s3 = _hash_pick([
+        f"Winnings can be withdrawn once your balance reaches {app['min_wd']}, to UPI or a bank account after the app's verification steps.",
+        f"It runs on Android as an APK download, and the minimum withdrawal is {app['min_wd']}.",
+        f"If you like {name}, {rel['name']} is the closest alternative in the same {cat} list.",
+        "The app is 18+ only, and the offer shown inside the app at sign-up is the one that applies.",
+        f"{name} sits in the {cat} collection on this site — compare it with {rel['name']} before you pick one.",
+    ], app["slug"] + ":close")
+    return f"{s1} {s2} {s3}"
+
+CAT_FAQ = {
+    "Rummy": ("Which rummy games can I play in {name}?",
+              "Points rummy, pool rummy and deals rummy are the usual formats in rummy apps like {name}. Tables run against real players, and you can start with practice tables before joining cash games. The exact formats inside the app can change between versions."),
+    "Slots": ("Do I need to deposit to play slots in {name}?",
+              "No — you can open the app and look around the slots lobby after registering. Depositing is only needed if you want to play cash spins. {name} credits the sign-up bonus shown at registration to new accounts, and the minimum withdrawal is {min_wd}."),
+    "Spin": ("How do spins work in {name}?",
+              "You spin the wheel in the app and win whatever it lands on — bonus cash, free spins or jackpot entries. {name} runs spin rounds through the day, and the sign-up bonus is credited after registration."),
+    "Yono": ("Is {name} the official Yono app?",
+              "No. {name} is a third-party gaming app that uses the Yono name — it is not SBI's YONO banking app and is not affiliated with SBI. Download it only from the official page linked here."),
+    "Jaiho": ("Is {name} part of the Jaiho family?",
+              "Yes — {name} is one of the Jaiho-branded apps in this directory. Each Jaiho app is a separate download with its own bonus and its own link, so install the one you want from this page."),
+    "Bingo": ("How do I play bingo in {name}?",
+              "Buy a bingo ticket inside the app, mark numbers as they are called, and complete a line or a full house to win. New users get the sign-up bonus shown at registration, and the minimum withdrawal is {min_wd}."),
+    "Arcade": ("What games are inside the {name} lobby?",
+               "{name} is an arcade lobby, so it bundles several small games — slots, card games, spin wheels and more — in one app. The exact games list changes between versions, so check the lobby after installing."),
+}
+
+def cat_faq(app):
+    q, a = CAT_FAQ[app["cat"]]
+    return (q.format(name=app["name"]),
+            a.format(name=app["name"], min_wd=app["min_wd"]))
+
+def claim_faq(app):
+    return (f"How do I claim the bonus in {app['name']}?",
+            f"Register with your mobile number inside the app after installing it. "
+            f"{bonus_detail(app)} The offer shown inside the app at sign-up is the one that applies.")
+
+def withdraw_faq(app):
+    b = parse_bonus(app["bonus"])
+    extra = ""
+    if b["login7"]:
+        extra = f" The {b['login7']} also adds to your balance once claimed."
+    return (f"What is the minimum withdrawal in {app['name']}?",
+            f"{app['min_wd']}. Winnings can be withdrawn to your bank account or UPI after "
+            f"completing the app's verification steps.{extra}")
 
 def build_app_page(app, idx):
     name, cat, slug = app["name"], app["cat"], app["slug"]
@@ -351,10 +531,9 @@ def build_app_page(app, idx):
         (f"What is the sign-up bonus in {name}?",
          f"{bonus_sentence(app['bonus'])} The offer shown inside the app at sign-up is the one "
          f"that applies. Last checked: {CHECKED}."),
-        (f"What is the minimum withdrawal in {name}?",
-         "₹100. Winnings can be withdrawn to your bank account or UPI after completing the "
-         "app's verification steps."),
-        faq_q3(app, idx),
+        withdraw_faq(app),
+        claim_faq(app),
+        cat_faq(app),
     ]
     faq_html = "\n".join(
         f'''      <details>
@@ -363,6 +542,7 @@ def build_app_page(app, idx):
       </details>''' for q, a in faqs)
 
     rel = related_apps(app)
+    about = about_text(app, rel[0])
     rel_cards = "\n".join(
         f'''<article class="card" data-slug="{esc(r['slug'])}" data-name="{esc(r['slug'])}">
       <div class="card-top">
@@ -427,6 +607,13 @@ def build_app_page(app, idx):
         {share_btn(canonical, title)}
       </div>
       <p class="checked-line">Bonus checked: {CHECKED} &middot; Min. withdrawal {esc(app['min_wd'])} &middot; Android APK &middot; 18+ only</p>
+    </div>
+  </section>
+
+  <section class="block">
+    <h2>About {esc(name)}</h2>
+    <div class="prose">
+      <p>{esc(about)}</p>
     </div>
   </section>
 
@@ -822,7 +1009,7 @@ for app in apps:
 sitemap = ('<?xml version="1.0" encoding="UTF-8"?>\n'
            '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n')
 for loc, pri, freq in urls:
-    sitemap += (f"  <url>\n    <loc>{loc}</loc>\n    <lastmod>2026-11-22</lastmod>\n"
+    sitemap += (f"  <url>\n    <loc>{loc}</loc>\n    <lastmod>2026-12-02</lastmod>\n"
                 f"    <changefreq>{freq}</changefreq>\n    <priority>{pri}</priority>\n  </url>\n")
 sitemap += "</urlset>\n"
 with open(os.path.join(ROOT, "sitemap.xml"), "w", encoding="utf-8") as f:
