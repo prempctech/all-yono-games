@@ -172,3 +172,32 @@ about-category guidance, disclaimer. JSON-LD: BreadcrumbList + ItemList.
   https://join567slots.cc/?code=3HVB281J7Y2&t=1796485103 (was the stale
   join567slots1.com domain; same code). Fixes the website button and
   future Telegram reposts.
+
+## 5 Dec 2026 — SEO guide pages + homepage meta tune-up
+- 3 guide pages built by `build_guides.py` (re-run it to regenerate them):
+  `guides/how-to-claim-yono-promo-code.html`,
+  `guides/789-jackpots-vs-567-slots.html`,
+  `guides/yono-games-promo-code-today.html`. Shell (head incl. GA4
+  G-RP9KQLH9FE, header, footer, copy/share JS, disclaimer) copied verbatim
+  from build_pages.py so they match the rest of the site. Each has a
+  keyword-rich title (under 60 chars), meta description (under 160), one H1,
+  internal links, JSON-LD BreadcrumbList + FAQPage. Simple Hindi/Hinglish,
+  honest wording only — no invented figures, no "guaranteed" claims, no fake
+  codes. Bonus figures come ONLY from the site's own homepage podium
+  (789Jackpots / 567Slots / Yono Games all list a ₹500 bonus there) and the
+  app pages (min. withdrawal ₹100); the exact offer shown inside the app at
+  sign-up is the one that applies.
+- Sitemap entries for the 3 guides live in build_pages.py (priority 0.8;
+  today-page changefreq daily, other two weekly; lastmod 2026-12-05) — a
+  rebuild of the sitemap keeps them. Sitemap now 68 URLs. Promo-codes
+  lastmod also corrected to 2026-12-05 (page rebuilt that day).
+- Homepage meta description tuned 5 Dec 2026 (title + H1 UNCHANGED — title
+  already ranks at position 2.5 in GSC, H1 already says "All Yono Games"):
+  "All yono apps — all yono rummy, YonoRummy, Yono VIP, SPIN777, YONO777,
+  Rummy888 & more. Yono rummy download with bonuses per app, min.
+  withdrawal ₹100." (151 chars; contains "all yono apps", "all yono rummy",
+  "yono rummy download").
+- App-page title/H1 spot-check 5 Dec 2026: 10 pages (winrummy, jackpots789,
+  slots567, yonorummy, spincrush, yonovip, yono777, spin777, rummy888,
+  bossrummy) all match "{name} APK Download … | All Yono Games" /
+  "{name} Download — APK, Bonus & Withdrawal". No generator fix needed.

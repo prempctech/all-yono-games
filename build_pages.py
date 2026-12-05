@@ -1000,16 +1000,22 @@ for cat in CATS:
 promo_codes = []
 
 # ---------------------------------------------------------------- sitemap
-urls = [(DOMAIN + "/", "1.0", "weekly"),
-        (DOMAIN + "/promo-codes/", "0.9", "daily")]
+urls = [(DOMAIN + "/", "1.0", "weekly", "2026-12-02"),
+        (DOMAIN + "/promo-codes/", "0.9", "daily", "2026-12-05")]
 for cat in CATS:
-    urls.append((f"{DOMAIN}/category/{CAT_SLUG[cat]}/", "0.8", "weekly"))
+    urls.append((f"{DOMAIN}/category/{CAT_SLUG[cat]}/", "0.8", "weekly", "2026-12-02"))
 for app in apps:
-    urls.append((f"{DOMAIN}/apps/{app['slug']}.html", "0.7", "monthly"))
+    urls.append((f"{DOMAIN}/apps/{app['slug']}.html", "0.7", "monthly", "2026-12-02"))
+# Guide pages (built by build_guides.py, 5 Dec 2026) — listed here so a
+# rebuild of the sitemap keeps them.
+for slug, freq in (("how-to-claim-yono-promo-code", "weekly"),
+                   ("789-jackpots-vs-567-slots", "weekly"),
+                   ("yono-games-promo-code-today", "daily")):
+    urls.append((f"{DOMAIN}/guides/{slug}.html", "0.8", freq, "2026-12-05"))
 sitemap = ('<?xml version="1.0" encoding="UTF-8"?>\n'
            '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n')
-for loc, pri, freq in urls:
-    sitemap += (f"  <url>\n    <loc>{loc}</loc>\n    <lastmod>2026-12-02</lastmod>\n"
+for loc, pri, freq, lastmod in urls:
+    sitemap += (f"  <url>\n    <loc>{loc}</loc>\n    <lastmod>{lastmod}</lastmod>\n"
                 f"    <changefreq>{freq}</changefreq>\n    <priority>{pri}</priority>\n  </url>\n")
 sitemap += "</urlset>\n"
 with open(os.path.join(ROOT, "sitemap.xml"), "w", encoding="utf-8") as f:
