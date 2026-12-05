@@ -5,9 +5,10 @@ Source of truth: index.html (homepage, 56 apps). Never invents bonuses, links
 or referral codes — every app fact is copied from its homepage card.
 Run: python3 build_pages.py   (from workspace/deploy-allyonogames/)
 Outputs: apps/<slug>.html (56), category/<cat>/index.html (7),
-promo-codes/index.html (latest Telegram promo codes, parsed from the
-monitor log at build time), styles.css (homepage CSS + inner-page
-additions), sitemap.xml (65 URLs), BUILD_NOTES.md.
+promo-codes/index.html is built by build_promo_codes.py (reference-style
+app cards, codes fetched from the public feed behind
+today.promocode.workers.dev) — build_pages.py does NOT write it anymore
+(5 Dec 2026), so a rebuild here cannot overwrite the new page.
 Does NOT touch index.html, robots.txt, og-image.png. Does NOT push/deploy.
 Promo codes shown are taken ONLY from ~/workspace/telegram-promo-monitor/
 monitor.log (most recent ~15 distinct codes) — never invented; the user's
@@ -993,11 +994,10 @@ for cat in CATS:
     with open(os.path.join(d, "index.html"), "w", encoding="utf-8") as f:
         f.write(build_category_page(cat))
 
-promo_codes = load_promo_codes()
-d = os.path.join(ROOT, "promo-codes")
-os.makedirs(d, exist_ok=True)
-with open(os.path.join(d, "index.html"), "w", encoding="utf-8") as f:
-    f.write(build_promo_page(promo_codes))
+# promo-codes/index.html is built by build_promo_codes.py (5 Dec 2026) —
+# do NOT write it here, or the reference-style page gets overwritten by
+# the old flat list. The sitemap entry below is kept.
+promo_codes = []
 
 # ---------------------------------------------------------------- sitemap
 urls = [(DOMAIN + "/", "1.0", "weekly"),

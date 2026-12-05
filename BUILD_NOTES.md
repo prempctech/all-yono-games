@@ -152,3 +152,23 @@ about-category guidance, disclaimer. JSON-LD: BreadcrumbList + ItemList.
 - https://allyonogameshub.online/category/jaiho/ (3 apps)
 - https://allyonogameshub.online/category/bingo/ (1 app)
 - https://allyonogameshub.online/category/arcade/ (10 apps)
+
+## 5 Dec 2026 — Promo codes page rebuilt (reference-style)
+- promo-codes/index.html rebuilt by build_promo_codes.py to match
+  https://today.promocode.workers.dev: grouped by app, search box, code
+  pills with copy buttons, voucher sub-sections, purple download button
+  per card, dark cards. 89 apps, 182 codes, 5 vouchers (5 Dec 2026).
+- Codes fetched from the public JSON feed behind that page
+  (https://tspuben.shop/allcodes). Their app_link values are someone
+  else's referral links and are NEVER used — download buttons use OUR
+  referral links from ../telegram-promo-monitor/app-links.json (55 of 89
+  apps), else our own app page, else no button. Their logos are NOT
+  hotlinked — local logos/ used when present (54 of 89), else an
+  initial-letter tile.
+- build_pages.py no longer writes promo-codes/index.html (see its header).
+  Rebuild the page with: python3 build_promo_codes.py
+  NOTE: codes go stale daily — re-run the builder to refresh them.
+- app-links.json: 567Slots referral fixed 5 Dec 2026 to the current link
+  https://join567slots.cc/?code=3HVB281J7Y2&t=1796485103 (was the stale
+  join567slots1.com domain; same code). Fixes the website button and
+  future Telegram reposts.
