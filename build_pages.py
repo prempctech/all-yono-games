@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """Build app pages + category pages for All Yono Games (allyonogameshub.online).
 
-Source of truth: index.html (homepage, 56 apps). Never invents bonuses, links
+Source of truth: index.html (homepage, 66 apps). Never invents bonuses, links
 or referral codes — every app fact is copied from its homepage card.
 Run: python3 build_pages.py   (from workspace/deploy-allyonogames/)
-Outputs: apps/<slug>.html (56), category/<cat>/index.html (7),
+Outputs: apps/<slug>.html (66), category/<cat>/index.html (7),
 promo-codes/index.html is built by build_promo_codes.py (reference-style
 app cards, codes fetched from the public feed behind
 today.promocode.workers.dev) — build_pages.py does NOT write it anymore
@@ -31,7 +31,7 @@ src = open(os.path.join(ROOT, "index.html"), encoding="utf-8").read()
 cards = re.findall(
     r'<article class="card[^>]*data-slug="([^"]+)"[^>]*data-name="([^"]+)"'
     r'[^>]*data-tags="([^"]*)"[^>]*>(.*?)</article>', src, re.S)
-assert len(cards) == 56, f"expected 56 cards, got {len(cards)}"
+assert len(cards) == 66, f"expected 66 cards, got {len(cards)}"
 
 apps = []
 for slug, name_attr, tags, body in cards:
@@ -49,6 +49,7 @@ for slug, name_attr, tags, body in cards:
     apps.append({
         "slug": slug, "name": name, "cat": cat, "tags": tags,
         "bonus": bonus_plain, "min_wd": wd, "link": link,
+        "checked": "29 Dec 2026" if slug.startswith("diwa") else CHECKED,
         "mono_text": mono.group(2) if mono else None,
         "mono_style": mono.group(1) if mono else None,
     })
@@ -56,7 +57,7 @@ for slug, name_attr, tags, body in cards:
 CATS = ["Rummy", "Slots", "Spin", "Yono", "Jaiho", "Bingo", "Arcade"]
 CAT_SLUG = {c: c.lower() for c in CATS}
 by_cat = {c: [a for a in apps if a["cat"] == c] for c in CATS}
-assert sum(len(v) for v in by_cat.values()) == 56, "category split != 56"
+assert sum(len(v) for v in by_cat.values()) == 66, "category split != 66"
 assert all(len(v) > 0 for v in by_cat.values()), "empty category!"
 
 # ---------------------------------------------------------------- helpers
@@ -297,7 +298,7 @@ def related_apps(app, n=4):
 # so every page's text differs. No figure is invented: bonus numbers are
 # parsed from the card's bonus text; apps without figures get the honest
 # "shown inside the app" wording. A build-time check (see run notes)
-# asserts all 56 About paragraphs and all 56 FAQ blocks are distinct.
+# asserts all 66 About paragraphs and all 66 FAQ blocks are distinct.
 
 def _hash_pick(seq, seed):
     return seq[int(md5(seed.encode()).hexdigest(), 16) % len(seq)]
@@ -443,8 +444,12 @@ def about_text(app, rel):
     s1 = _hash_pick(CAT_PLAY[cat], app["slug"] + ":play").format(name=name)
     s2 = bonus_detail(app)
     s3 = _hash_pick([
-        f"Winnings can be withdrawn once your balance reaches {app['min_wd']}, to UPI or a bank account after the app's verification steps.",
-        f"It runs on Android as an APK download, and the minimum withdrawal is {app['min_wd']}.",
+        (f"Winnings can be withdrawn once your balance reaches {app['min_wd']}, to UPI or a bank account after the app's verification steps."
+         if app['min_wd'].startswith("₹") else
+         "Withdrawal limits are set by the app — check the minimum withdrawal inside the app before you play."),
+        (f"It runs on Android as an APK download, and the minimum withdrawal is {app['min_wd']}."
+         if app['min_wd'].startswith("₹") else
+         "It runs on Android as an APK download; withdrawal details are shown inside the app."),
         f"If you like {name}, {rel['name']} is the closest alternative in the same {cat} list.",
         "The app is 18+ only, and the offer shown inside the app at sign-up is the one that applies.",
         f"{name} sits in the {cat} collection on this site — compare it with {rel['name']} before you pick one.",
@@ -483,6 +488,10 @@ def withdraw_faq(app):
     extra = ""
     if b["login7"]:
         extra = f" The {b['login7']} also adds to your balance once claimed."
+    if not app['min_wd'].startswith("₹"):
+        return (f"What is the minimum withdrawal in {app['name']}?",
+                f"The minimum withdrawal is shown inside the app — check it there before you play. "
+                f"Winnings can be withdrawn to your bank account or UPI after completing the app's verification steps.{extra}")
     return (f"What is the minimum withdrawal in {app['name']}?",
             f"{app['min_wd']}. Winnings can be withdrawn to your bank account or UPI after "
             f"completing the app's verification steps.{extra}")
@@ -510,20 +519,22 @@ def build_app_page(app, idx):
     else:
         title = None
         for cand in (f"{name} APK Download – Promo Code & Sign-Up Bonus | All Yono Games",
-                     f"{name} APK Download – Sign-Up Bonus & ₹100 Min Withdrawal | All Yono Games",
-                     f"{name} APK Download – Sign-Up Bonus & ₹100 Min Withdrawal"):
+                     f"{name} APK Download – Sign-Up Bonus & Min Withdrawal | All Yono Games",
+                     f"{name} APK Download – Sign-Up Bonus & Min Withdrawal"):
             if len(cand) <= 75:
                 title = cand
                 break
         if title is None:
             title = trunc_words(f"{name} APK Download – Sign-Up Bonus", 72)
         desc_bonus = "Sign-up bonus credited after registration"
+    wd_txt = (f"Min. withdrawal {app['min_wd']}." if app['min_wd'].startswith("₹")
+              else "Withdrawal details in app.")
     desc = (f"Download {name} APK for Android. {desc_bonus}. "
             f"Latest promo codes on Telegram. "
-            f"Min. withdrawal ₹100. {cat} app | All Yono Games.")
+            f"{wd_txt} {cat} app | All Yono Games.")
     if len(desc) > 155:
         desc = (f"Download {name} APK for Android. {desc_bonus}. "
-                f"Min. withdrawal ₹100. {cat} app | All Yono Games.")
+                f"{wd_txt} {cat} app | All Yono Games.")
     assert len(desc) <= 155, f"desc too long ({len(desc)}): {desc}"
     h1 = f"{name} Download — APK, Bonus & Withdrawal"
     link = app["link"]
@@ -531,7 +542,7 @@ def build_app_page(app, idx):
     faqs = [
         (f"What is the sign-up bonus in {name}?",
          f"{bonus_sentence(app['bonus'])} The offer shown inside the app at sign-up is the one "
-         f"that applies. Last checked: {CHECKED}."),
+         f"that applies. Last checked: {app['checked']}."),
         withdraw_faq(app),
         claim_faq(app),
         cat_faq(app),
@@ -601,13 +612,13 @@ def build_app_page(app, idx):
     {tile(app, big=True)}
     <div>
       <h1>{esc(h1)}</h1>
-      <p class="lede">{esc(name)} is a {esc(cat)} app in the All Yono Games collection. {esc(bonus_sentence(app['bonus']))} The minimum withdrawal is {esc(app['min_wd'])}. Download it from the official page below &mdash; no fake links.</p>
+      <p class="lede">{esc(name)} is a {esc(cat)} app in the All Yono Games collection. {esc(bonus_sentence(app['bonus']))} {'The minimum withdrawal is ' + esc(app['min_wd']) + '.' if app['min_wd'].startswith('₹') else 'Check the minimum withdrawal inside the app.'} Download it from the official page below &mdash; no fake links.</p>
       <div class="app-cta">
         <a class="btn btn-dl" href="{esc(link)}" target="_blank" rel="noopener sponsored" data-app-slug="{esc(slug)}" data-app-name="{esc(name)}">{DL_SVG}Download {esc(name)}</a>
         <button class="btn btn-copy" type="button" data-copy="{esc(link)}" data-label="Copy link" aria-label="Copy {esc(name)} link">{COPY_SVG}Copy link</button>
         {share_btn(canonical, title)}
       </div>
-      <p class="checked-line">Bonus checked: {CHECKED} &middot; Min. withdrawal {esc(app['min_wd'])} &middot; Android APK &middot; 18+ only</p>
+      <p class="checked-line">Bonus checked: {app['checked']} &middot; Min. withdrawal {esc(app['min_wd'])} &middot; Android APK &middot; 18+ only</p>
     </div>
   </section>
 
@@ -624,7 +635,7 @@ def build_app_page(app, idx):
       <table class="spec">
         <tr><th>App</th><td>{esc(name)}</td></tr>
         <tr><th>Category</th><td><a href="/category/{cat_slug}/">{esc(cat)} apps</a></td></tr>
-        <tr><th>Sign-up bonus</th><td>{esc(app['bonus'])} <span class="mini-note">(last checked {CHECKED})</span></td></tr>
+        <tr><th>Sign-up bonus</th><td>{esc(app['bonus'])} <span class="mini-note">(last checked {app['checked']})</span></td></tr>
         <tr><th>Minimum withdrawal</th><td>{esc(app['min_wd'])}</td></tr>
         <tr><th>Platform</th><td>Android (APK)</td></tr>
         <tr><th>Download</th><td><a href="{esc(link)}" target="_blank" rel="noopener sponsored" data-app-slug="{esc(slug)}" data-app-name="{esc(name)}">Official download page &nearr;</a></td></tr>
@@ -655,14 +666,14 @@ def build_app_page(app, idx):
   <section class="block">
     <h2>How to withdraw from {esc(name)}</h2>
     <div class="prose">
-      <p>The minimum withdrawal in {esc(name)} is {esc(app['min_wd'])}. Winnings can be withdrawn to your bank account or UPI after completing the app&rsquo;s verification steps. Withdrawal timing and limits are set by the app &mdash; check them inside the app before you play.</p>
+      <p>{'The minimum withdrawal in ' + esc(name) + ' is ' + esc(app['min_wd']) + '.' if app['min_wd'].startswith('₹') else 'The minimum withdrawal in ' + esc(name) + ' is shown inside the app — check it there before you play.'} Winnings can be withdrawn to your bank account or UPI after completing the app&rsquo;s verification steps. Withdrawal timing and limits are set by the app &mdash; check them inside the app before you play.</p>
     </div>
   </section>
 
   <section class="block">
     <h2>{esc(name)} in Hindi</h2>
     <div class="prose">
-      <p lang="hi">{esc(name)} डाउनलोड करें और साइन-अप बोनस पाएं। {esc(name)} एक {CAT_HI[cat]} ऐप है और इसमें न्यूनतम निकासी {esc(app['min_wd'])} है।{hindi_bonus} ऊपर दिए गए Download बटन पर टैप करें, ऐप इंस्टॉल करें और अपने मोबाइल नंबर से रजिस्टर करें &mdash; बोनस आपके नए खाते में मिलेगा। ऐप के अंदर साइन-अप के समय दिखाया गया ऑफर ही लागू होता है। यह ऐप सिर्फ 18 साल से ऊपर के लोगों के लिए है &mdash; ज़िम्मेदारी से खेलें, पैसे हारने का खतरा होता है।</p>
+      <p lang="hi">{esc(name)} डाउनलोड करें और साइन-अप बोनस पाएं। {esc(name)} एक {CAT_HI[cat]} ऐप है और {'इसमें न्यूनतम निकासी ' + esc(app['min_wd']) + ' है।' if app['min_wd'].startswith('₹') else 'न्यूनतम निकासी ऐप के अंदर देखें।'}{hindi_bonus} ऊपर दिए गए Download बटन पर टैप करें, ऐप इंस्टॉल करें और अपने मोबाइल नंबर से रजिस्टर करें &mdash; बोनस आपके नए खाते में मिलेगा। ऐप के अंदर साइन-अप के समय दिखाया गया ऑफर ही लागू होता है। यह ऐप सिर्फ 18 साल से ऊपर के लोगों के लिए है &mdash; ज़िम्मेदारी से खेलें, पैसे हारने का खतरा होता है।</p>
     </div>
   </section>
 
@@ -678,7 +689,7 @@ def build_app_page(app, idx):
     <div class="grid">
 {rel_cards}
     </div>
-    <p class="mini-note"><a href="/category/{cat_slug}/">All {esc(cat)} apps &rarr;</a> &nbsp;&middot;&nbsp; <a href="/">All 55 apps &rarr;</a></p>
+    <p class="mini-note"><a href="/category/{cat_slug}/">All {esc(cat)} apps &rarr;</a> &nbsp;&middot;&nbsp; <a href="/">All 66 apps &rarr;</a></p>
   </section>
 
   <section class="block">
@@ -714,7 +725,7 @@ def build_category_page(cat):
     title = f"Best Yono {cat} Apps – {n} Apps with Bonus & Download Links | All Yono Games"
     if len(title) > 75:
         title = f"Yono {cat} Apps – {n} Apps with Bonus & Download Links | All Yono Games"
-    desc = (f"Yono {cat} apps — {shown}. Bonuses per app, min. withdrawal ₹100. "
+    desc = (f"Yono {cat} apps — {shown}. Bonuses per app. "
             f"Checked {CHECKED}.")
     assert len(desc) <= 155, f"cat desc too long ({len(desc)}): {desc}"
     cards_html = "\n".join(
@@ -757,8 +768,8 @@ def build_category_page(cat):
   <section class="app-hero">
     <div>
       <h1>Yono {esc(cat)} Apps</h1>
-      <p class="lede">This page lists all {n} {esc(cat.lower())} app{'s' if n != 1 else ''} in the All Yono Games directory &mdash; including {esc(shown)}. Each card shows the sign-up bonus listed for that app and the minimum withdrawal, which is &#8377;100 across the list. Tap Download on any card to open that app&rsquo;s official page through our link, or open its app page for the bonus, install steps and withdrawal details.</p>
-      <p class="checked-line">{n} app{'s' if n != 1 else ''} &middot; Min. withdrawal &#8377;100 &middot; Bonuses checked: {CHECKED} &middot; 18+ only</p>
+      <p class="lede">This page lists all {n} {esc(cat.lower())} app{'s' if n != 1 else ''} in the All Yono Games directory &mdash; including {esc(shown)}. Each card shows the sign-up bonus listed for that app and the minimum withdrawal where listed. Tap Download on any card to open that app&rsquo;s official page through our link, or open its app page for the bonus, install steps and withdrawal details.</p>
+      <p class="checked-line">{n} app{'s' if n != 1 else ''} &middot; Bonuses checked: {CHECKED} &middot; 18+ only</p>
     </div>
   </section>
 
@@ -767,7 +778,7 @@ def build_category_page(cat):
     <div class="grid">
 {cards_html}
     </div>
-    <p class="mini-note"><a href="/">&larr; All 55 apps</a></p>
+    <p class="mini-note"><a href="/">&larr; All 66 apps</a></p>
   </section>
 
   <section class="block">
@@ -1000,12 +1011,13 @@ for cat in CATS:
 promo_codes = []
 
 # ---------------------------------------------------------------- sitemap
-urls = [(DOMAIN + "/", "1.0", "weekly", "2026-12-02"),
+urls = [(DOMAIN + "/", "1.0", "weekly", "2026-12-29"),
         (DOMAIN + "/promo-codes/", "0.9", "daily", "2026-12-05")]
 for cat in CATS:
     urls.append((f"{DOMAIN}/category/{CAT_SLUG[cat]}/", "0.8", "weekly", "2026-12-02"))
 for app in apps:
-    urls.append((f"{DOMAIN}/apps/{app['slug']}.html", "0.7", "monthly", "2026-12-02"))
+    urls.append((f"{DOMAIN}/apps/{app['slug']}.html", "0.7", "monthly",
+                 "2026-12-29" if app['slug'].startswith("diwa") else "2026-12-02"))
 # Guide pages (built by build_guides.py, 5 Dec 2026) — listed here so a
 # rebuild of the sitemap keeps them.
 for slug, freq in (("how-to-claim-yono-promo-code", "weekly"),
